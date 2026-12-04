@@ -354,12 +354,12 @@ test('Start sends the issue to the worker and shows its session, worktree and br
 
   await view.press({ label: 'Start #159' })
   assert.deepEqual(calls, [{ projectId: PROJECT.id, repo: PROJECT.repo, issue: ISSUE }])
-  assert.ok(view.find({ label: 'Show Saved theme fix tab' }))
+  assert.ok(view.find({ type: 'Text', text: 'Saved theme fix' }))
   // The branch has the worktree's name, so one line shows both.
-  assert.equal(view.findAll({ text: 'issue-159-show-the-saved-theme' }).length, 1)
+  assert.equal(view.findAll({ type: 'Text', text: 'issue-159-show-the-saved-theme' }).length, 1)
   assert.equal(view.find({ label: 'Start #159' }), null)
 
-  await view.press({ label: 'Show Saved theme fix tab' })
+  await view.press({ testId: 'session:tab1:leaf1' })
   assert.deepEqual(calls[1], { worktreeId: SESSION.worktreeId, path: SESSION.path, key: 'tab1:leaf1' })
   assert.deepEqual(view.errors, [])
   assert.deepEqual(view.warnings, [])
@@ -371,11 +371,11 @@ test('a renamed session shows its new name without a workspace event', async () 
   const view = await open({
     host: worker({ 'project.active': () => at(PROJECT, sessions), 'issues.load': () => ({ ...READY, sessions }) })
   })
-  assert.ok(view.find({ label: 'Show Saved theme fix tab' }))
+  assert.ok(view.find({ type: 'Text', text: 'Saved theme fix' }))
   sessions = { 159: { ...SESSION, agents: [{ ...SESSION.agents[0]!, title: 'Theme persistence fix' }] } }
   await panel.checkActiveProject()
   await view.settled()
-  const renamed = view.find({ label: 'Show Theme persistence fix tab' })
+  const renamed = view.find({ type: 'Text', text: 'Theme persistence fix' })
   await view.unmount()
   assert.ok(renamed)
 })
@@ -416,8 +416,8 @@ test('a Start that times out but still created the worktree shows it, not an err
 
 test('a section shows its description and content only while open', async () => {
   const view = await open({ host: host(READY).host })
-  const description = { type: 'Text', text: 'Fields to be shown inside the issue list below.' } as const
-  const checkbox = { type: 'Checkbox', label: 'Labels' } as const
+  const description = { type: 'Text', text: 'Fields to be shown inside the issue list below. Squares indicate the background colour for the issue label.' } as const
+  const checkbox = { type: 'Checkbox', testId: 'display:Labels' } as const
   assert.equal(view.find(description), null)
   await view.press({ type: 'IconButton', label: 'Open Display fields' })
   assert.ok(view.find(description))
@@ -433,12 +433,33 @@ test('display fields choose the labels and board fields each card shows', async 
   assert.ok(view.find({ text: 'M' }))
   assert.equal(view.find({ text: 'High' }), null)
   await view.press(arrow('Display fields'))
-  await view.toggle({ label: 'Priority' })
-  await view.toggle({ label: 'Size' })
-  await view.toggle({ label: 'Labels' })
+  await view.toggle({ testId: 'display:field:Priority' })
+  await view.toggle({ testId: 'display:field:Size' })
+  await view.toggle({ testId: 'display:Labels' })
   assert.ok(view.find({ text: 'High' }))
   assert.equal(view.find({ text: 'M' }), null)
   assert.equal(view.find({ text: 'ui' }), null)
+  assert.deepEqual(view.errors, [])
+  await view.unmount()
+})
+
+test('label and board field colours stay independent and survive reopening', async () => {
+  const board = { ...BOARDS, fields: [...BOARDS.fields, 'Labels'], values: { 159: { ...BOARDS.values[159], Labels: 'Board value' } } }
+  const h = host(READY, STARTED, board).host
+  let view = await open({ host: h, persisted: { plugin: { display: { labels: true, fields: ['Size', 'Labels'] } } } })
+  const tone = (text: string) => view.findAll({ type: 'Box', text }).find((e) => e.props.background)?.props.background
+  const initialLabelTone = tone('ui')
+  await view.press(arrow('Display fields'))
+  await view.press({ testId: 'color:field:Labels:danger' })
+  assert.equal(tone('ui'), initialLabelTone)
+  await view.press({ testId: 'color:Labels:warning' })
+  assert.equal(tone('ui'), 'warning')
+  assert.equal(tone('Board value'), 'danger')
+  const persisted = { plugin: view.persisted.plugin }
+  await view.unmount()
+  view = await open({ host: h, persisted })
+  assert.equal(tone('ui'), 'warning')
+  assert.equal(tone('Board value'), 'danger')
   assert.deepEqual(view.errors, [])
   await view.unmount()
 })
