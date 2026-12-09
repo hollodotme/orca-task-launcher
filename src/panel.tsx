@@ -44,6 +44,8 @@ const SAVE_DELAY_MS = 600
 // Orca refuses a panel drawn with more than 5,000 elements, and an issue card takes a few dozen, so
 // the list shows this many cards at a time while the filters run over every loaded issue.
 export const CARDS_PER_PAGE = 100
+// The room between the pager above the list and the first issue.
+const PAGER_SPACE_PX = 12
 // Orca draws a Select of at most 500 options.
 export const MAX_OPTIONS = 500
 // Issues kept per project in the persisted cache, which Orca caps at 256 KiB for all projects
@@ -1067,7 +1069,13 @@ function PanelBody() {
       ) : (
         // Issues are a plain list, each with a separator close under it and wider space below, instead of bordered cards.
         <Stack gap="none">
-          {pager}
+          {pager ? (
+            // The list's own stack has no gap, so the pager brings its own room above the first issue.
+            <Stack gap="xs">
+              {pager}
+              <Box height={PAGER_SPACE_PX} />
+            </Stack>
+          ) : null}
           {cards.map((issue) => (
             <Stack gap="xs">
               <IssueCard project={project} issue={issue} shown={shown} />
