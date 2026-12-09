@@ -736,6 +736,8 @@ const ICON_INSET_PX = 7
 const SECTION_SPACE_PX = 24
 // The space under each issue's separator, before the next issue.
 const ISSUE_SPACE_PX = 24
+// The room between the search field and the issue list.
+const SEARCH_SPACE_PX = 12
 // The extra room under the last section, before the issue list.
 const SECTIONS_END_PX = 8
 // The room under an issue's last line when it is not a session row, matching a session row's own padding.
@@ -1052,6 +1054,8 @@ function PanelBody() {
       ) : (
         <Stack gap="xs">
           <SearchField />
+          {/* Orca's boxes have no margin, so a spacer separates the search from the list under it. */}
+          <Box height={SEARCH_SPACE_PX} />
           {visible.length === 0 ? (
             <Text size="xs" muted>
               {words.length ? (applied ? 'No issues match this search and these filters.' : 'No issues match this search.') : 'No issues match these filters.'}
